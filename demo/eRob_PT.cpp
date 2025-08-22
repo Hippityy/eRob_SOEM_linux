@@ -633,10 +633,22 @@ OSAL_THREAD_FUNC_RT ecatthread(void *ptr) {
                 }
 
                 if (dorun % 100 == 0) {
-                    printf("Status: SW=0x%04x, pos=%d, vel=%d, torque=%d, target_torque=%d\n",
+                    printf("Status: SW=0x%04x, pos=%d, vel=%d, torque=%d, target_torque=%d",
                            txpdo.statusword,
                            txpdo.actual_position, txpdo.actual_velocity,
                            txpdo.actual_torque, rxpdo.target_torque);
+                    
+                    // Prints Error Code if in fault status.
+                    const uint16_t error_mask = 0x08;
+                    if (txpdo.statusword && error_mask) {
+                        uint16_t error_code = 0;
+                        int size = sizeof(error_code);
+                        for (int slave = 1; slave <= ec_slavecount; slave++) {
+                            ec_SDOread(slave, 0x603F, 0x00, FALSE, &size, &error_code, EC_TIMEOUTSAFE);
+                            printf(", EC: 0x%04x", error_code); 
+                        }
+                    }
+                    printf("\n");
                 }
 
                 if (step < 8000) {
